@@ -1,4 +1,3 @@
-from ultralytics import YOLO
 import os
 train_dir = r"D:\Project\ultralytics-main\runs\detect\train14/"
 

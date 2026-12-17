@@ -1,0 +1,6 @@
+torch>=2.0
+numpy>=1.24
+Pillow>=10.0
+
+# Optional perceptual loss; install it and set lpips_weight > 0 in TrainConfig.
+# lpips>=0.1.4
