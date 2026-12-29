@@ -35,7 +35,7 @@ class PoseTrainer(yolo.detect.DetectionTrainer):
         >>> from att_resi_yolo.models.yolo.pose import PoseTrainer
         >>> args = dict(model="yolo26n-pose.pt", data="coco8-pose.yaml", epochs=3)
         >>> trainer = PoseTrainer(overrides=args)
-        >>> trainer.train()
+        >>> trainer.train_yolo()
     """
 
     def __init__(self, cfg=DEFAULT_CFG, overrides: dict[str, Any] | None = None, _callbacks: dict | None = None):

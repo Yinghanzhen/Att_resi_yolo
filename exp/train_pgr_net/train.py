@@ -21,33 +21,27 @@ from trainer import TrainConfig, run_training  # noqa: E402
 # ============================ 在这里修改 ============================
 ROOT = _SRC_DIR.parent
 TRAIN_CONFIG = TrainConfig(
-    # 原图目录和人工参考图目录（目录结构一致、文件名相同）
-    train_raw=ROOT / "data/origin",
-    train_ref=ROOT / "data/reference",  # 独立精修图，不能使用 BAR 自己的输出
-    # 验证集目录可选；不填则从训练对中自动划分 val_ratio
-    # val_raw=ROOT / "data/val_origin",
-    # val_ref=ROOT / "data/val_reference",
+    # 三张图按相对路径和文件主名配对，扩展名可不同。
+    train_raw=ROOT / "data/origin",             # 原图，提供细节
+    train_base=ROOT / "data/enhance",           # 第一轮增强图，直接读取，不重复执行 BAR
+    train_ref=ROOT / "data/enhance_refined",    # 最终增强目标
+    group_by_video=True,                       # 同一视频的 _f帧号 放在同一集合
     val_ratio=0.1,
-    # 输出目录（包含 best.pt、last.pt、metrics.csv、BAR 底图缓存）
-    out_dir=ROOT / "runs/pgr_net",
+    # 输出目录（best.pt、last.pt、metrics.csv、config.json）
+    out_dir=ROOT / "runs/pgr_net_runs",
     # 训练参数
     epochs=100,
-    batch_size=4,
+    batch_size=2,
     patch_size=256,
     crops_per_image=4,    # 每张图每轮随机采样 4 次
     base_width=16,        # 可改成 8 或 32 做消融
-    residual_limit=0.25,  # 每通道最大改变量，设 0 可切换到原版无界残差结构
+    residual_limit=0.50,  # 相对第一轮增强图的每通道最大改变量（归一化到 0~1）
     charb_weight=1.0,
     ssim_weight=0.2,
     grad_weight=0.1,      # 多尺度亮度梯度
     color_weight=0.1,     # 局部色差
     lr=2e-4,
     device="auto",
-    # amp=True,                       # CUDA 上可开启混合精度
-    # num_workers=4,                  # Windows 建议先用 0
-    # 想调整 BAR 底座时取消下面注释
-    # bar_kappa=0.5,
-    # bar_target_brightness=0.35,
 )
 # ====================================================================
 

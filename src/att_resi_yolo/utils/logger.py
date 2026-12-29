@@ -163,7 +163,7 @@ class ConsoleLogger:
                         seq_key = parts[0]  # e.g., "1/3"
                     elif parts[0] == "Class" and len(parts) > 1:
                         seq_key = f"{parts[0]}_{parts[1]}"  # e.g., "Class_train:" or "Class_val:"
-                    elif parts[0] in ("train:", "val:"):
+                    elif parts[0] in ("train_yolo:", "val:"):
                         seq_key = parts[0]  # Phase identifier
 
                 # Skip if we already showed 100% for this sequence

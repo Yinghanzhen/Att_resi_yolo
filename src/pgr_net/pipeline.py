@@ -11,7 +11,7 @@ import torch
 
 try:  # when ``src`` is on sys.path / the script is run directly
     from bar import BARConfig, BAREnhancer, load_rgb_image, save_rgb_image
-except ImportError:  # when imported as ``src.pgr_net`` from the project root
+except ImportError:  # when imported as ``src.pgr_net_runs`` from the project root
     from ..bar import BARConfig, BAREnhancer, load_rgb_image, save_rgb_image
 
 from .model import PGRConfig, PGRNet, load_model_config
@@ -142,7 +142,7 @@ class PGRPipeline:
         if "model_state" not in checkpoint:
             raise ValueError(
                 "checkpoint has no 'model_state'; expected a checkpoint written by "
-                "exp/train_pgr_net/train.py"
+                "exp/train_pgr_net/train_yolo.py"
             )
 
         model_config = load_model_config(checkpoint.get("model_config", {}))

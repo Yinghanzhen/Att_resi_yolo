@@ -268,8 +268,8 @@ def convert_coco(
         fn = Path(save_dir) / "labels" / lname  # folder name
         fn.mkdir(parents=True, exist_ok=True)
         if lvis:
-            # NOTE: create folders for both train and val in advance,
-            # since LVIS val set contains images from COCO 2017 train in addition to the COCO 2017 val split.
+            # NOTE: create folders for both train_yolo and val in advance,
+            # since LVIS val set contains images from COCO 2017 train_yolo in addition to the COCO 2017 val split.
             (fn / "train2017").mkdir(parents=True, exist_ok=True)
             (fn / "val2017").mkdir(parents=True, exist_ok=True)
         with open(json_file, encoding="utf-8") as f:
@@ -425,7 +425,7 @@ def convert_segment_masks_to_yolo_seg(masks_dir: str, output_dir: str, classes: 
 def convert_dota_to_yolo_obb(dota_root_path: str):
     """Convert DOTA dataset annotations to YOLO OBB (Oriented Bounding Box) format.
 
-    The function processes images in the 'train' and 'val' folders of the DOTA dataset. For each image, it reads the
+    The function processes images in the 'train_yolo' and 'val' folders of the DOTA dataset. For each image, it reads the
     associated label from the original labels directory and writes new labels in YOLO OBB format to a new directory.
 
     Args:
@@ -440,7 +440,7 @@ def convert_dota_to_yolo_obb(dota_root_path: str):
 
             - DOTA
                 ├─ images
-                │   ├─ train
+                │   ├─ train_yolo
                 │   └─ val
                 └─ labels
                     ├─ train_original
@@ -450,7 +450,7 @@ def convert_dota_to_yolo_obb(dota_root_path: str):
 
             - DOTA
                 └─ labels
-                    ├─ train
+                    ├─ train_yolo
                     └─ val
     """
     dota_root_path = Path(dota_root_path)
@@ -497,7 +497,7 @@ def convert_dota_to_yolo_obb(dota_root_path: str):
                 formatted_coords = [f"{coord:.6g}" for coord in normalized_coords]
                 g.write(f"{class_idx} {' '.join(formatted_coords)}\n")
 
-    for phase in {"train", "val"}:
+    for phase in {"train_yolo", "val"}:
         image_dir = dota_root_path / "images" / phase
         orig_label_dir = dota_root_path / "labels" / f"{phase}_original"
         save_dir = dota_root_path / "labels" / phase
@@ -819,7 +819,7 @@ async def convert_ndjson_to_yolo(ndjson_path: str | Path, output_path: str | Pat
         Use with YOLO training
         >>> from att_resi_yolo import YOLO
         >>> model = YOLO("yolo26n.pt")
-        >>> model.train(data="https://github.com/ultralytics/assets/releases/download/v0.0.0/coco8-ndjson.ndjson")
+        >>> model.train_yolo(data="https://github.com/ultralytics/assets/releases/download/v0.0.0/coco8-ndjson.ndjson")
     """
     from ultralytics1.utils.checks import check_requirements
 
@@ -846,7 +846,7 @@ async def convert_ndjson_to_yolo(ndjson_path: str | Path, output_path: str | Pat
             cached = YAML.load(yaml_path)
             if cached.get("hash") == _hash and all(
                 (dataset_dir / cached[split]).is_dir() and (dataset_dir / "labels" / split).is_dir()
-                for split in ("train", "val", "test")
+                for split in ("train_yolo", "val", "test")
                 if split in cached
             ):
                 return yaml_path
@@ -862,14 +862,14 @@ async def convert_ndjson_to_yolo(ndjson_path: str | Path, output_path: str | Pat
     # Validate required fields before downloading images
     task = dataset_record.get("task", "detect")
     if not is_classification:
-        if "train" not in splits:
-            raise ValueError(f"Dataset missing required 'train' split. Found splits: {sorted(splits)}")
+        if "train_yolo" not in splits:
+            raise ValueError(f"Dataset missing required 'train_yolo' split. Found splits: {sorted(splits)}")
         if "val" not in splits:
-            train_records = [r for r in image_records if r.get("split") == "train"]
+            train_records = [r for r in image_records if r.get("split") == "train_yolo"]
             if len(train_records) < 2:
                 raise ValueError(
                     f"Dataset has only {len(train_records)} image(s) and no 'val' split. "
-                    f"Need at least 2 images to auto-split into train/val."
+                    f"Need at least 2 images to auto-split into train_yolo/val."
                 )
             random.Random(0).shuffle(train_records)  # local RNG to avoid mutating global training seed
             val_count = max(1, len(train_records) // 10)
@@ -878,7 +878,7 @@ async def convert_ndjson_to_yolo(ndjson_path: str | Path, output_path: str | Pat
             splits.add("val")
             LOGGER.warning(
                 f"WARNING ⚠️ No 'val' split found in dataset. "
-                f"Auto-splitting {len(train_records)} images into {len(train_records) - val_count} train, {val_count} val. "
+                f"Auto-splitting {len(train_records)} images into {len(train_records) - val_count} train_yolo, {val_count} val. "
                 f"For best results, manually assign validation images in Platform dataset page."
             )
     if task == "pose" and "kpt_shape" not in dataset_record:
@@ -929,7 +929,7 @@ async def convert_ndjson_to_yolo(ndjson_path: str | Path, output_path: str | Pat
             # Reuse existing image from another split dir (avoids redownload on resplit) or download
             if not image_path.exists():
                 if _reuse:
-                    for s in ("train", "val", "test"):
+                    for s in ("train_yolo", "val", "test"):
                         if s == split:
                             continue
                         candidate = (

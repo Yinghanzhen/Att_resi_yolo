@@ -2,7 +2,7 @@
 
 # HomeObjects-3K dataset by Ultralytics
 # Documentation: https://docs.ultralytics.com/datasets/detect/homeobjects-3k/
-# Example usage: yolo train data=HomeObjects-3K.yaml
+# Example usage: yolo train_yolo data=HomeObjects-3K.yaml
 # parent
 # ├── att_resi_yolo
 # └── datasets
@@ -10,7 +10,7 @@
 
 # Train/val/test sets as 1) dir: path/to/imgs, 2) file: path/to/imgs.txt, or 3) list: [path/to/imgs1, path/to/imgs2, ..]
 path: homeobjects-3K # dataset root dir
-train: images/train # train images (relative to 'path') 2285 images
+train: images/train_yolo # train_yolo images (relative to 'path') 2285 images
 val: images/val # val images (relative to 'path') 404 images
 
 # Classes

@@ -26,7 +26,7 @@ def on_fit_epoch_end(trainer):
     if session := getattr(trainer, "hub_session", None):
         # Upload metrics after validation ends
         all_plots = {
-            **trainer.label_loss_items(trainer.tloss, prefix="train"),
+            **trainer.label_loss_items(trainer.tloss, prefix="train_yolo"),
             **trainer.metrics,
         }
         if trainer.epoch == 0:
@@ -73,7 +73,7 @@ def on_train_end(trainer):
 
 
 def on_train_start(trainer):
-    """Run events on train start."""
+    """Run events on train_yolo start."""
     events(trainer.args, trainer.device)
 
 

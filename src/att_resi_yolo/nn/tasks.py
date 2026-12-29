@@ -447,13 +447,13 @@ class DetectionModel(BaseModel):
             setattr(head, k, v)
 
     def _predict_augment(self, x):
-        """Perform augmentations on input image x and return augmented inference and train outputs.
+        """Perform augmentations on input image x and return augmented inference and train_yolo outputs.
 
         Args:
             x (torch.Tensor): Input image tensor.
 
         Returns:
-            (tuple[torch.Tensor, None]): Augmented inference output and None for train output.
+            (tuple[torch.Tensor, None]): Augmented inference output and None for train_yolo output.
         """
         if getattr(self, "end2end", False) or self.__class__.__name__ != "DetectionModel":
             LOGGER.warning("Model does not support 'augment=True', reverting to single-scale prediction.")
@@ -468,7 +468,7 @@ class DetectionModel(BaseModel):
             yi = self._descale_pred(yi, fi, si, img_size)
             y.append(yi)
         y = self._clip_augmented(y)  # clip augmented tails
-        return torch.cat(y, -1), None  # augmented inference, train
+        return torch.cat(y, -1), None  # augmented inference, train_yolo
 
     @staticmethod
     def _descale_pred(p, flips, scale, img_size, dim=1):
@@ -1319,7 +1319,7 @@ class Ensemble(torch.nn.ModuleList):
         # y = torch.stack(y).max(0)[0]  # max ensemble
         # y = torch.stack(y).mean(0)  # mean ensemble
         y = torch.cat(y, 2)  # nms ensemble, y shape(B, HW, C*num_models)
-        return y, None  # inference, train output
+        return y, None  # inference, train_yolo output
 
 
 # Functions ------------------------------------------------------------------------------------------------------------
@@ -1470,7 +1470,7 @@ def torch_safe_load(weight, safe_only=False):
                     f"ERROR ❌️ {weight} appears to be an Ultralytics YOLOv5 model originally trained "
                     f"with https://github.com/ultralytics/yolov5.\nThis model is NOT forwards compatible with "
                     f"YOLOv8 at https://github.com/ultralytics/ultralytics."
-                    f"\nRecommend fixes are to train a new model using the latest 'att_resi_yolo' package or to "
+                    f"\nRecommend fixes are to train_yolo a new model using the latest 'att_resi_yolo' package or to "
                     f"run a command with an official Ultralytics model, i.e. 'yolo predict model=yolo26n.pt'"
                 )
             ) from e
@@ -1483,7 +1483,7 @@ def torch_safe_load(weight, safe_only=False):
         LOGGER.warning(
             f"{weight} appears to require '{e.name}', which is not in Ultralytics requirements."
             f"\nAutoInstall will run now for '{e.name}' but this feature will be removed in the future."
-            f"\nRecommend fixes are to train a new model using the latest 'att_resi_yolo' package or to "
+            f"\nRecommend fixes are to train_yolo a new model using the latest 'att_resi_yolo' package or to "
             f"run a command with an official Ultralytics model, i.e. 'yolo predict model=yolo26n.pt'"
         )
         check_requirements(e.name)  # install missing module

@@ -1,9 +1,9 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 
 # DIUx xView 2018 Challenge dataset https://challenge.xviewdataset.org by U.S. National Geospatial-Intelligence Agency (NGA)
-# --------  Download and extract data manually to `datasets/xView` before running the train command.  --------
+# --------  Download and extract data manually to `datasets/xView` before running the train_yolo command.  --------
 # Documentation: https://docs.ultralytics.com/datasets/detect/xview/
-# Example usage: yolo train data=xView.yaml
+# Example usage: yolo train_yolo data=xView.yaml
 # parent
 # ├── att_resi_yolo
 # └── datasets
@@ -11,8 +11,8 @@
 
 # Train/val/test sets as 1) dir: path/to/imgs, 2) file: path/to/imgs.txt, or 3) list: [path/to/imgs1, path/to/imgs2, ..]
 path: xView # dataset root dir
-train: images/autosplit_train.txt # train images (relative to 'path') 90% of 847 train images
-val: images/autosplit_val.txt # val images (relative to 'path') 10% of 847 train images
+train: images/autosplit_train.txt # train_yolo images (relative to 'path') 90% of 847 train_yolo images
+val: images/autosplit_val.txt # val images (relative to 'path') 10% of 847 train_yolo images
 
 # Classes
 names:

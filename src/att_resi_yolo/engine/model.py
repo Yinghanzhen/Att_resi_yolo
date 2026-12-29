@@ -62,7 +62,7 @@ class Model(torch.nn.Module):
         val: Validate the model on a dataset.
         benchmark: Benchmark the model on various export formats.
         export: Export the model to different formats.
-        train: Train the model on a dataset.
+        train_yolo: Train the model on a dataset.
         tune: Perform hyperparameter tuning.
         _apply: Apply a function to the model's tensors.
         add_callback: Add a callback function for an event.
@@ -73,7 +73,7 @@ class Model(torch.nn.Module):
         >>> from att_resi_yolo import YOLO
         >>> model = YOLO("yolo26n.pt")
         >>> results = model.predict("image.jpg")
-        >>> model.train(data="coco8.yaml", epochs=3)
+        >>> model.train_yolo(data="coco8.yaml", epochs=3)
         >>> metrics = model.val()
         >>> model.export(format="onnx")
     """
@@ -314,7 +314,7 @@ class Model(torch.nn.Module):
         if not (pt_module or pt_str):
             raise TypeError(
                 f"model='{self.model}' should be a *.pt PyTorch model to run this method, but is a different format. "
-                f"PyTorch models can train, val, predict and export, i.e. 'model.train(data=...)', but exported "
+                f"PyTorch models can train_yolo, val, predict and export, i.e. 'model.train_yolo(data=...)', but exported "
                 f"formats like ONNX, TensorRT etc. only support 'predict' and 'val' modes, "
                 f"i.e. 'yolo predict model=yolo26n.onnx'.\nTo run CUDA or MPS inference please pass the device "
                 f"argument directly in your inference command, i.e. 'model.predict(source=..., device=0)'"
@@ -746,7 +746,7 @@ class Model(torch.nn.Module):
 
         Examples:
             >>> model = YOLO("yolo26n.pt")
-            >>> results = model.train(data="coco8.yaml", epochs=3)
+            >>> results = model.train_yolo(data="coco8.yaml", epochs=3)
         """
         self._check_is_pytorch_model()
         if hasattr(self.session, "model") and self.session.model.id:  # Ultralytics HUB session with loaded model
@@ -765,7 +765,7 @@ class Model(torch.nn.Module):
             "model": self.overrides["model"],
             "task": self.task,
         }  # method defaults
-        args = {**overrides, **custom, **kwargs, "mode": "train", "session": self.session}  # prioritizes rightmost args
+        args = {**overrides, **custom, **kwargs, "mode": "train_yolo", "session": self.session}  # prioritizes rightmost args
         if args.get("resume"):
             if args["resume"] is True:  # resume=True (boolean) uses current model as checkpoint
                 if self.ckpt and self.ckpt.get("epoch", -1) >= 0 and self.ckpt.get("optimizer") is not None:
@@ -838,7 +838,7 @@ class Model(torch.nn.Module):
             from .tuner import Tuner
 
             custom = {}  # method defaults
-            args = {**self.overrides, **custom, **kwargs, "mode": "train"}  # highest priority args on the right
+            args = {**self.overrides, **custom, **kwargs, "mode": "train_yolo"}  # highest priority args on the right
             return Tuner(args=args, _callbacks=self.callbacks)(iterations=iterations)
 
     def _apply(self, fn) -> Model:
@@ -958,7 +958,7 @@ class Model(torch.nn.Module):
             ...     print("Training is starting!")
             >>> model = YOLO("yolo26n.pt")
             >>> model.add_callback("on_train_start", on_train_start)
-            >>> model.train(data="coco8.yaml", epochs=1)
+            >>> model.train_yolo(data="coco8.yaml", epochs=1)
         """
         self.callbacks[event].append(func)
 

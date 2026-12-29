@@ -3,19 +3,19 @@ import pandas as pd
 df = pd.read_csv(r"D:\Project\ultralytics-main\new_att_yolo\runs\detect\train\results.csv")
 # 1. Box Loss
 print(f"\n【Box Loss - 边界框损失】")
-print(f"  最小值: {df['train/box_loss'].min():.4f} (Epoch {df['train/box_loss'].idxmin()})")
-print(f"  最终值: {df['train/box_loss'].iloc[-1]:.4f}")
+print(f"  最小值: {df['train_yolo/box_loss'].min():.4f} (Epoch {df['train_yolo/box_loss'].idxmin()})")
+print(f"  最终值: {df['train_yolo/box_loss'].iloc[-1]:.4f}")
 
 # 2. Class Loss
 print(f"\n【Class Loss - 分类损失】")
-print(f"  最小值: {df['train/cls_loss'].min():.4f} (Epoch {df['train/cls_loss'].idxmin()})")
-print(f"  最终值: {df['train/cls_loss'].iloc[-1]:.4f}")
+print(f"  最小值: {df['train_yolo/cls_loss'].min():.4f} (Epoch {df['train_yolo/cls_loss'].idxmin()})")
+print(f"  最终值: {df['train_yolo/cls_loss'].iloc[-1]:.4f}")
 
 # 3. DFL Loss (如果存在)
-if 'train/dfl_loss' in df.columns:
+if 'train_yolo/dfl_loss' in df.columns:
     print(f"\n【DFL Loss - 分布焦点损失】")
-    print(f"  最小值: {df['train/dfl_loss'].min():.4f} (Epoch {df['train/dfl_loss'].idxmin()})")
-    print(f"  最终值: {df['train/dfl_loss'].iloc[-1]:.4f}")
+    print(f"  最小值: {df['train_yolo/dfl_loss'].min():.4f} (Epoch {df['train_yolo/dfl_loss'].idxmin()})")
+    print(f"  最终值: {df['train_yolo/dfl_loss'].iloc[-1]:.4f}")
 
 # 4. mAP50
 print(f"\n【mAP50 - 平均精度(IoU=0.5)】")

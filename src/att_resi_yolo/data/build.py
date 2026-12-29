@@ -226,7 +226,7 @@ def build_yolo_dataset(
     img_path: str,
     batch: int,
     data: dict[str, Any],
-    mode: str = "train",
+    mode: str = "train_yolo",
     rect: bool = False,
     stride: int = 32,
     multi_modal: bool = False,
@@ -237,18 +237,18 @@ def build_yolo_dataset(
         img_path=img_path,
         imgsz=cfg.imgsz,
         batch_size=batch,
-        augment=mode == "train",  # augmentation
+        augment=mode == "train_yolo",  # augmentation
         hyp=cfg,  # TODO: probably add a get_hyps_from_cfg function
         rect=cfg.rect or rect,  # rectangular batches
         cache=cfg.cache or None,
         single_cls=cfg.single_cls or False,
         stride=stride,
-        pad=0.0 if mode == "train" else 0.5,
+        pad=0.0 if mode == "train_yolo" else 0.5,
         prefix=colorstr(f"{mode}: "),
         task=cfg.task,
         classes=cfg.classes,
         data=data,
-        fraction=cfg.fraction if mode == "train" else 1.0,
+        fraction=cfg.fraction if mode == "train_yolo" else 1.0,
     )
 
 
@@ -257,7 +257,7 @@ def build_grounding(
     img_path: str,
     json_file: str,
     batch: int,
-    mode: str = "train",
+    mode: str = "train_yolo",
     rect: bool = False,
     stride: int = 32,
     max_samples: int = 80,
@@ -269,17 +269,17 @@ def build_grounding(
         max_samples=max_samples,
         imgsz=cfg.imgsz,
         batch_size=batch,
-        augment=mode == "train",  # augmentation
+        augment=mode == "train_yolo",  # augmentation
         hyp=cfg,  # TODO: probably add a get_hyps_from_cfg function
         rect=cfg.rect or rect,  # rectangular batches
         cache=cfg.cache or None,
         single_cls=cfg.single_cls or False,
         stride=stride,
-        pad=0.0 if mode == "train" else 0.5,
+        pad=0.0 if mode == "train_yolo" else 0.5,
         prefix=colorstr(f"{mode}: "),
         task=cfg.task,
         classes=cfg.classes,
-        fraction=cfg.fraction if mode == "train" else 1.0,
+        fraction=cfg.fraction if mode == "train_yolo" else 1.0,
     )
 
 

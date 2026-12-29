@@ -22,12 +22,12 @@ class WorldTrainerFromScratch(WorldTrainer):
         cfg (dict): Configuration dictionary with default parameters for model training.
         overrides (dict): Dictionary of parameter overrides to customize the configuration.
         _callbacks (dict): Dictionary of callback functions to be executed during different stages of training.
-        data (dict): Final processed data configuration containing train/val paths and metadata.
+        data (dict): Final processed data configuration containing train_yolo/val paths and metadata.
         training_data (dict): Dictionary mapping training dataset paths to their configurations.
 
     Methods:
         build_dataset: Build YOLO Dataset for training or validation with mixed dataset support.
-        get_dataset: Get train and validation paths from data dictionary.
+        get_dataset: Get train_yolo and validation paths from data dictionary.
         plot_training_labels: Skip label plotting for YOLO-World training.
         final_eval: Perform final evaluation and validation for the YOLO-World model.
 
@@ -35,7 +35,7 @@ class WorldTrainerFromScratch(WorldTrainer):
         >>> from att_resi_yolo.models.yolo.world.train_world import WorldTrainerFromScratch
         >>> from att_resi_yolo import YOLOWorld
         >>> data = dict(
-        ...     train=dict(
+        ...     train_yolo=dict(
         ...         yolo_data=["Objects365.yaml"],
         ...         grounding_data=[
         ...             dict(
@@ -51,7 +51,7 @@ class WorldTrainerFromScratch(WorldTrainer):
         ...     val=dict(yolo_data=["lvis.yaml"]),
         ... )
         >>> model = YOLOWorld("yolov8s-worldv2.yaml")
-        >>> model.train(data=data, trainer=WorldTrainerFromScratch)
+        >>> model.train_yolo(data=data, trainer=WorldTrainerFromScratch)
     """
 
     def __init__(self, cfg=DEFAULT_CFG, overrides=None, _callbacks: dict | None = None):
@@ -69,7 +69,7 @@ class WorldTrainerFromScratch(WorldTrainer):
             overrides = {}
         super().__init__(cfg, overrides, _callbacks)
 
-    def build_dataset(self, img_path, mode="train", batch=None):
+    def build_dataset(self, img_path, mode="train_yolo", batch=None):
         """Build YOLO Dataset for training or validation.
 
         This method constructs appropriate datasets based on the mode and input paths, handling both standard YOLO
@@ -77,14 +77,14 @@ class WorldTrainerFromScratch(WorldTrainer):
 
         Args:
             img_path (list[str] | str): Path to the folder containing images or list of paths.
-            mode (str): 'train' mode or 'val' mode, allowing customized augmentations for each mode.
+            mode (str): 'train_yolo' mode or 'val' mode, allowing customized augmentations for each mode.
             batch (int, optional): Size of batches, used for rectangular training/validation.
 
         Returns:
             (YOLOConcatDataset | Dataset): The constructed dataset for training or validation.
         """
         gs = max(int(unwrap_model(self.model).stride.max() if self.model else 0), 32)
-        if mode != "train":
+        if mode != "train_yolo":
             return build_yolo_dataset(self.args, img_path, batch, self.data, mode=mode, rect=False, stride=gs)
         datasets = [
             build_yolo_dataset(self.args, im_path, batch, self.training_data[im_path], stride=gs, multi_modal=True)
@@ -121,20 +121,20 @@ class WorldTrainerFromScratch(WorldTrainer):
         return data
 
     def get_dataset(self):
-        """Get train and validation paths from data dictionary.
+        """Get train_yolo and validation paths from data dictionary.
 
         Processes the data configuration to extract paths for training and validation datasets, handling both YOLO
         detection datasets and grounding datasets.
 
         Returns:
-            (dict): Final processed data configuration containing train/val paths and metadata.
+            (dict): Final processed data configuration containing train_yolo/val paths and metadata.
 
         Raises:
-            AssertionError: If train or validation datasets are not found, or if validation has multiple datasets.
+            AssertionError: If train_yolo or validation datasets are not found, or if validation has multiple datasets.
         """
         final_data = {}
         self.args.data = data_yaml = self.check_data_config(self.args.data)
-        assert data_yaml.get("train", False), "train dataset not found"  # object365.yaml
+        assert data_yaml.get("train_yolo", False), "train_yolo dataset not found"  # object365.yaml
         assert data_yaml.get("val", False), "validation dataset not found"  # lvis.yaml
         data = {k: [check_det_dataset(d) for d in v.get("yolo_data", [])] for k, v in data_yaml.items()}
         assert len(data["val"]) == 1, f"Only support validating on 1 dataset for now, but got {len(data['val'])}."
@@ -143,8 +143,8 @@ class WorldTrainerFromScratch(WorldTrainer):
             if d.get("minival") is None:  # for lvis dataset
                 continue
             d["minival"] = str(d["path"] / d["minival"])
-        for s in {"train", "val"}:
-            final_data[s] = [d["train" if s == "train" else val_split] for d in data[s]]
+        for s in {"train_yolo", "val"}:
+            final_data[s] = [d["train_yolo" if s == "train_yolo" else val_split] for d in data[s]]
             # save grounding data if there's one
             grounding_data = data_yaml[s].get("grounding_data")
             if grounding_data is None:
@@ -172,11 +172,11 @@ class WorldTrainerFromScratch(WorldTrainer):
             self.data["names"] = {0: "object"}
             self.data["nc"] = 1
         self.training_data = {}
-        for d in data["train"]:
+        for d in data["train_yolo"]:
             if self.args.single_cls:
                 d["names"] = {0: "object"}
                 d["nc"] = 1
-            self.training_data[d["train"]] = d
+            self.training_data[d["train_yolo"]] = d
         return final_data
 
     def plot_training_labels(self):

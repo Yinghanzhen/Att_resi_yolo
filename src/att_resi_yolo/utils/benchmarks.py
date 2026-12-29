@@ -255,7 +255,7 @@ class RF100Benchmark:
     Methods:
         set_key: Set Roboflow API key for accessing datasets.
         parse_dataset: Parse dataset links and download datasets.
-        fix_yaml: Fix train and validation paths in YAML files.
+        fix_yaml: Fix train_yolo and validation paths in YAML files.
         evaluate: Evaluate model performance on validation results.
     """
 
@@ -319,9 +319,9 @@ class RF100Benchmark:
 
     @staticmethod
     def fix_yaml(path: Path):
-        """Fix the train and validation paths in a given YAML file."""
+        """Fix the train_yolo and validation paths in a given YAML file."""
         yaml_data = YAML.load(path)
-        yaml_data["train"] = "train/images"
+        yaml_data["train_yolo"] = "train_yolo/images"
         yaml_data["val"] = "valid/images"
         YAML.save(path, yaml_data)
 

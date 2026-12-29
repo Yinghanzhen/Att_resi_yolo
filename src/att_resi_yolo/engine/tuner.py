@@ -402,7 +402,7 @@ class Tuner:
                         "-m",
                         "att_resi_yolo.cfg.__init__",
                     ]  # workaround yolo not found
-                    cmd = [*launch, "train", *(f"{k}={v}" for k, v in train_args.items())]
+                    cmd = [*launch, "train_yolo", *(f"{k}={v}" for k, v in train_args.items())]
                     return_code = subprocess.run(cmd, check=True).returncode
                     ckpt_file = weights_dir / ("best.pt" if (weights_dir / "best.pt").exists() else "last.pt")
                     metrics = torch_load(ckpt_file)["train_metrics"]

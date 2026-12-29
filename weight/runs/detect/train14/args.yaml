@@ -1,5 +1,5 @@
 task: detect
-mode: train
+mode: train_yolo
 model: D:\Project\ultralytics-main\ultralytics\cfg\models\26\yolo26_att_best.yaml
 data: D:\Project\ultralytics-main\ultralytics\cfg\datasets\fish.yaml
 epochs: 200

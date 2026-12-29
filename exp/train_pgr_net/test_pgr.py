@@ -10,7 +10,7 @@ import torch
 from PIL import Image
 
 from trainer import TrainConfig, run_training
-from losses import PGRLoss
+from pgr_net.losses import PGRLoss
 from main import main
 from pgr_net import PGRConfig, PGRNet, PGRPipeline
 from pgr_net.pipeline import reconstruct_tiled

@@ -28,7 +28,7 @@ class OBBTrainer(yolo.detect.DetectionTrainer):
         >>> from att_resi_yolo.models.yolo.obb import OBBTrainer
         >>> args = dict(model="yolo26n-obb.pt", data="dota8.yaml", epochs=3)
         >>> trainer = OBBTrainer(overrides=args)
-        >>> trainer.train()
+        >>> trainer.train_yolo()
     """
 
     def __init__(self, cfg=DEFAULT_CFG, overrides: dict | None = None, _callbacks: dict | None = None):

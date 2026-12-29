@@ -23,7 +23,7 @@ class SegmentationTrainer(yolo.detect.DetectionTrainer):
         >>> from att_resi_yolo.models.yolo.segment import SegmentationTrainer
         >>> args = dict(model="yolo26n-seg.pt", data="coco8-seg.yaml", epochs=3)
         >>> trainer = SegmentationTrainer(overrides=args)
-        >>> trainer.train()
+        >>> trainer.train_yolo()
     """
 
     def __init__(self, cfg=DEFAULT_CFG, overrides: dict | None = None, _callbacks: dict | None = None):

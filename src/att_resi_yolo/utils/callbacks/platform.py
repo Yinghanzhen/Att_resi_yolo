@@ -323,7 +323,7 @@ def _get_project_name(trainer):
     raw = str(trainer.args.project)
     parts = raw.split("/", 1)
     project = f"{parts[0]}/{slugify(parts[1])}" if len(parts) == 2 else slugify(raw)
-    return project, slugify(str(trainer.args.name or "train"))
+    return project, slugify(str(trainer.args.name or "train_yolo"))
 
 
 def on_pretrain_routine_start(trainer):
@@ -375,7 +375,7 @@ def on_pretrain_routine_start(trainer):
     )
     if response and response.get("modelId"):
         ctx["model_id"] = response["modelId"]
-        # Server returns actual slug (may differ from requested name due to auto-increment, e.g. "train" → "train-2")
+        # Server returns actual slug (may differ from requested name due to auto-increment, e.g. "train_yolo" → "train_yolo-2")
         if response.get("modelSlug"):
             ctx["model_slug"] = response["modelSlug"]
             url = f"{PLATFORM_URL}/{project}/{ctx['model_slug']}"
@@ -402,7 +402,7 @@ def on_fit_epoch_end(trainer):
         return
 
     project, name = _get_project_name(trainer)
-    metrics = {**trainer.label_loss_items(trainer.tloss, prefix="train"), **trainer.metrics}
+    metrics = {**trainer.label_loss_items(trainer.tloss, prefix="train_yolo"), **trainer.metrics}
 
     if trainer.optimizer and trainer.optimizer.param_groups:
         metrics["lr"] = trainer.optimizer.param_groups[0]["lr"]

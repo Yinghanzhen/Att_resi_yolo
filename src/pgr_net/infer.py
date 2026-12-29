@@ -21,7 +21,7 @@ from pgr_net.pipeline import PGRPipeline  # noqa: E402
 
 # ============================ 在这里修改 ============================
 ROOT = _SRC_DIR.parent
-CHECKPOINT_PATH = ROOT / "runs/pgr_net/best.pt"
+CHECKPOINT_PATH = ROOT / "runs/pgr_net_runs/best.pt"
 INPUT_PATH = ROOT / "data/origin"          # 单张图片或文件夹
 OUTPUT_PATH = ROOT / "data/enhance_pgr"         # 单张输出图片或输出文件夹
 DEVICE = "auto"                               # "auto" / "cpu" / "cuda" / "cuda:0"

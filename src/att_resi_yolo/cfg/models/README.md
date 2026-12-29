@@ -14,7 +14,7 @@ Model configuration files (`*.yaml`) can be used directly from the [Command Line
 
 ```bash
 # Train a YOLO26n detection model using the coco8 dataset for 100 epochs
-yolo task=detect mode=train model=yolo26n.yaml data=coco8.yaml epochs=100 imgsz=640
+yolo task=detect mode=train_yolo model=yolo26n.yaml data=coco8.yaml epochs=100 imgsz=640
 ```
 
 The same YAML files can be used from [Python](https://www.python.org/), with the same [configuration arguments](https://docs.ultralytics.com/usage/cfg/) as in the CLI:

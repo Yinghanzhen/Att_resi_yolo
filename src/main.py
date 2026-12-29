@@ -15,13 +15,12 @@ from bar import BARConfig, BAREnhancer, process_path  # noqa: E402
 
 # 单张图片、文件夹均可。两个阶段都从原图开始，不要把 enhance 作为输入。
 MODE = "auto"  # auto / bar / pgr（要求有权重）
-BAR_INPUT = ROOT / "data/origin"
+BAR_INPUT = ROOT / r"D:\Project\Att_resi_yolo\data\origin"
 BAR_OUTPUT = ROOT / "data/enhance"
 PGR_OUTPUT = ROOT / "data/enhance_pgr"
-PGR_CHECKPOINT = ROOT / "runs/pgr_net/best.pt"
+PGR_CHECKPOINT = ROOT / "runs/pgr_net_runs/best.pt"
 DEVICE = "auto"  # auto / cpu / cuda:0
-TILE_SIZE = 512  # 0 为整图推理
-TILE_OVERLAP = 64
+TILE_SIZE = 512  # 0 为整图推理TILE_OVERLAP = 64
 
 # 单独运行 BAR 时使用。二次增强会读取 PGR 权重中保存的 BAR 参数。
 BAR_CONFIG = BARConfig(
@@ -42,7 +41,7 @@ def run_pgr(input_path=BAR_INPUT, output_path=PGR_OUTPUT, checkpoint=PGR_CHECKPO
     from pgr_net.pipeline import PGRPipeline
 
     pipeline = PGRPipeline.from_checkpoint(
-        checkpoint, device=device, tile_size=TILE_SIZE, overlap=TILE_OVERLAP
+        checkpoint, device=device, tile_size=TILE_SIZE
     )
     print(f"BAR + PGR-Net | {pipeline.device} | {checkpoint} | epoch={pipeline.checkpoint_epoch}")
     return process_path(pipeline, input_path, output_path, suffix="_pgr", verbose=True)

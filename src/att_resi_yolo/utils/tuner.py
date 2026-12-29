@@ -351,7 +351,7 @@ def run_ray_tune(
         search_alg (str | ray.tune.search.Searcher | ray.tune.search.SearchAlgorithm, optional): Search algorithm to
             use. Strings are resolved to supported Ray Tune searchers. Pre-instantiated objects are reused, and known
             searchers with special Tune param_space requirements are normalized automatically.
-        **train_args (Any): Additional arguments to pass to the `train()` method.
+        **train_args (Any): Additional arguments to pass to the `train_yolo()` method.
 
     Returns:
         (ray.tune.ResultGrid): A ResultGrid containing the results of the hyperparameter search.

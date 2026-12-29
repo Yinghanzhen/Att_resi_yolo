@@ -8,7 +8,7 @@
 # └── datasets
 #     └── imagenet  ← downloads here
 
-# Arguments (optional) Usage: bash data/scripts/get_imagenet.sh --train --val
+# Arguments (optional) Usage: bash data/scripts/get_imagenet.sh --train_yolo --val
 if [ "$#" -gt 0 ]; then
   for opt in "$@"; do
     case "${opt}" in
@@ -25,7 +25,7 @@ fi
 d='../datasets/imagenet' # unzip directory
 mkdir -p $d && cd $d
 
-# Download/unzip train
+# Download/unzip train_yolo
 if [ "$train" == "true" ]; then
   wget https://image-net.org/data/ILSVRC/2012/ILSVRC2012_img_train.tar # download 138G, 1281167 images
   mkdir train && mv ILSVRC2012_img_train.tar train/ && cd train
@@ -46,7 +46,7 @@ if [ "$val" == "true" ]; then
 fi
 
 # Delete corrupted image (optional: PNG under JPEG name that may cause dataloaders to fail)
-# rm train/n04266014/n04266014_10835.JPEG
+# rm train_yolo/n04266014/n04266014_10835.JPEG
 
 # TFRecords (optional)
 # wget https://raw.githubusercontent.com/tensorflow/models/master/research/slim/datasets/imagenet_lsvrc_2015_synsets.txt

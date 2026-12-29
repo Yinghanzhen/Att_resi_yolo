@@ -63,12 +63,12 @@ def bbox_iof(polygon1: np.ndarray, bbox2: np.ndarray, eps: float = 1e-6) -> np.n
     return outputs
 
 
-def load_yolo_dota(data_root: str, split: str = "train") -> list[dict[str, Any]]:
+def load_yolo_dota(data_root: str, split: str = "train_yolo") -> list[dict[str, Any]]:
     """Load DOTA dataset annotations and image information.
 
     Args:
         data_root (str): Data root directory.
-        split (str, optional): The split data set, could be 'train' or 'val'.
+        split (str, optional): The split data set, could be 'train_yolo' or 'val'.
 
     Returns:
         (list[dict[str, Any]]): List of annotation dictionaries containing image information.
@@ -77,13 +77,13 @@ def load_yolo_dota(data_root: str, split: str = "train") -> list[dict[str, Any]]
         The directory structure assumed for the DOTA dataset:
             - data_root
                 - images
-                    - train
+                    - train_yolo
                     - val
                 - labels
-                    - train
+                    - train_yolo
                     - val
     """
-    assert split in {"train", "val"}, f"Split must be 'train' or 'val', not {split}."
+    assert split in {"train_yolo", "val"}, f"Split must be 'train_yolo' or 'val', not {split}."
     im_dir = Path(data_root) / "images" / split
     assert im_dir.exists(), f"Can't find {im_dir}, please check your data root."
     im_files = glob(str(Path(data_root) / "images" / split / "*"))
@@ -186,10 +186,10 @@ def crop_and_save(
         The directory structure assumed for the DOTA dataset:
             - data_root
                 - images
-                    - train
+                    - train_yolo
                     - val
                 - labels
-                    - train
+                    - train_yolo
                     - val
     """
     im = cv2.imread(anno["filepath"])
@@ -218,7 +218,7 @@ def crop_and_save(
 def split_images_and_labels(
     data_root: str,
     save_dir: str,
-    split: str = "train",
+    split: str = "train_yolo",
     crop_sizes: tuple[int, ...] = (1024,),
     gaps: tuple[int, ...] = (200,),
 ) -> None:
@@ -227,7 +227,7 @@ def split_images_and_labels(
     Args:
         data_root (str): Root directory of the dataset.
         save_dir (str): Directory to save the split dataset.
-        split (str, optional): The split data set, could be 'train' or 'val'.
+        split (str, optional): The split data set, could be 'train_yolo' or 'val'.
         crop_sizes (tuple[int, ...], optional): Tuple of crop sizes.
         gaps (tuple[int, ...], optional): Tuple of gaps between crops.
 
@@ -260,7 +260,7 @@ def split_images_and_labels(
 def split_trainval(
     data_root: str, save_dir: str, crop_size: int = 1024, gap: int = 200, rates: tuple[float, ...] = (1.0,)
 ) -> None:
-    """Split train and val sets of DOTA dataset with multiple scaling rates.
+    """Split train_yolo and val sets of DOTA dataset with multiple scaling rates.
 
     Args:
         data_root (str): Root directory of the dataset.
@@ -273,25 +273,25 @@ def split_trainval(
         The directory structure assumed for the DOTA dataset:
             - data_root
                 - images
-                    - train
+                    - train_yolo
                     - val
                 - labels
-                    - train
+                    - train_yolo
                     - val
         and the output directory structure is:
             - save_dir
                 - images
-                    - train
+                    - train_yolo
                     - val
                 - labels
-                    - train
+                    - train_yolo
                     - val
     """
     crop_sizes, gaps = [], []
     for r in rates:
         crop_sizes.append(int(crop_size / r))
         gaps.append(int(gap / r))
-    for split in {"train", "val"}:
+    for split in {"train_yolo", "val"}:
         split_images_and_labels(data_root, save_dir, split, crop_sizes, gaps)
 
 

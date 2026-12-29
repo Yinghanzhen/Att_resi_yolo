@@ -33,6 +33,17 @@ from bar import (  # noqa: E402
 ImagePair = tuple[Path, Path, Path]
 
 
+def _image_index(directory: Path) -> dict[Path, Path]:
+    index = {}
+    for path in directory.rglob("*"):
+        if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS:
+            key = path.relative_to(directory).with_suffix("")
+            if key in index:
+                raise ValueError(f"同名图片重复: {index[key]} 和 {path}")
+            index[key] = path
+    return index
+
+
 def discover_pairs(raw_dir: str | Path, ref_dir: str | Path) -> list[ImagePair]:
     """Find raw/reference pairs with the same relative stem.
 
@@ -46,10 +57,7 @@ def discover_pairs(raw_dir: str | Path, ref_dir: str | Path) -> list[ImagePair]:
     if not raw_dir.is_dir():
         raise NotADirectoryError(f"raw directory not found: {raw_dir}")
     if not ref_dir.is_dir():
-        raise NotADirectoryError(
-            f"缺少独立参考图目录 {ref_dir}。请准备与原图同名、同尺寸、对齐的精修图，"
-            "不要使用 BAR 自动输出作为训练目标。"
-        )
+        raise NotADirectoryError(f"缺少目标图片目录: {ref_dir}")
     if raw_dir == ref_dir:
         raise ValueError("raw and reference directories must differ")
 
@@ -61,19 +69,13 @@ def discover_pairs(raw_dir: str | Path, ref_dir: str | Path) -> list[ImagePair]:
     if not raw_files:
         raise FileNotFoundError(f"no supported images found in {raw_dir}")
 
-    ref_index: dict[tuple[Path, str], Path] = {}
-    for path in sorted(ref_dir.rglob("*")):
-        if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS:
-            key = (path.parent.relative_to(ref_dir), path.stem)
-            if key in ref_index:
-                raise ValueError(f"ambiguous reference for {key}: {ref_index[key]} and {path}")
-            ref_index[key] = path
+    ref_index = _image_index(ref_dir)
 
     pairs: list[ImagePair] = []
     missing: list[Path] = []
     for raw_path in raw_files:
         relative = raw_path.relative_to(raw_dir)
-        ref_path = ref_index.get((relative.parent, relative.stem))
+        ref_path = ref_index.get(relative.with_suffix(""))
         if ref_path is None:
             missing.append(relative)
         else:
@@ -89,32 +91,32 @@ def discover_pairs(raw_dir: str | Path, ref_dir: str | Path) -> list[ImagePair]:
 
 
 def split_pairs(
-    pairs: Sequence[ImagePair], val_ratio: float = 0.1, seed: int = 3407
+    pairs: Sequence[ImagePair], val_ratio: float = 0.1, seed: int = 3407, *, group_by_video: bool = False
 ) -> tuple[list[ImagePair], list[ImagePair]]:
-    """Split pairs into train/val.
-
-    If images are stored in sub-directories, the top-level directory is treated
-    as a group (for example, one fish pond) and groups are held out together.
-    For flat directories this becomes a file-level random split. A file-level
-    split is also used as a fallback when the directory groups cannot produce
-    both a train and a validation subset.
-    """
+    """按视频划分时保留整段视频，否则优先按子目录划分，无法分组时按文件划分。"""
 
     pairs = list(pairs)
     if len(pairs) < 2:
-        raise ValueError("at least two image pairs are required for a train/val split")
+        raise ValueError("at least two image pairs are required for a train_yolo/val split")
     if not (0.0 < val_ratio < 1.0):
         raise ValueError("val_ratio must be in (0, 1)")
 
     groups: dict[tuple[str, str], list[ImagePair]] = {}
     for pair in pairs:
         relative = pair[2]
-        if len(relative.parts) > 1:
+        if group_by_video:
+            video, _, frame = relative.stem.rpartition("_f")
+            if not video or not frame.isdigit():
+                raise ValueError(f"按视频划分需要文件名以 _f帧号 结尾: {relative}")
+            key = ("video", str(relative.parent / video))
+        elif len(relative.parts) > 1:
             key = ("dir", relative.parts[0])
         else:
             key = ("file", relative.name)
         groups.setdefault(key, []).append(pair)
 
+    if group_by_video and len(groups) < 2:
+        raise ValueError("按视频划分至少需要两个视频")
     rng = random.Random(seed)
     group_keys = sorted(groups)
     rng.shuffle(group_keys)
@@ -123,10 +125,18 @@ def split_pairs(
     train: list[ImagePair] = []
     val: list[ImagePair] = []
 
+    if group_by_video:
+        # 优先用完整的小视频凑近目标数量，相同大小时保留随机顺序。
+        group_keys.sort(key=lambda k: abs(len(groups[k]) - target_val))
+
     if len(groups) >= 2:
         for key in group_keys:
             group = groups[key]
-            if len(val) < target_val and len(pairs) - len(val) - len(group) >= 1:
+            remaining = target_val - len(val)
+            closer = abs(remaining - len(group)) < abs(remaining)
+            if group_by_video and val and not closer:
+                train.extend(group)
+            elif remaining > 0 and len(pairs) - len(val) - len(group) >= 1:
                 val.extend(group)
             else:
                 train.extend(group)
@@ -246,7 +256,7 @@ def _to_tensor(rgb: np.ndarray) -> torch.Tensor:
 
 
 class PairedEnhancementDataset(Dataset):
-    """Dataset returning ``raw``, ``BAR base`` and ``manual reference``.
+    """Dataset returning ``raw``, ``BAR base`` and ``target``.
 
     Training mode performs a random crop and geometric augmentation. Validation
     mode keeps full images; use batch size one for validation because different
@@ -257,12 +267,13 @@ class PairedEnhancementDataset(Dataset):
         self,
         pairs: Sequence[ImagePair],
         cache_root: Optional[str | Path] = None,
-        split: str = "train",
+        split: str = "train_yolo",
         training: bool = True,
         patch_size: int = 256,
         augment: bool = True,
         bar_config: Optional[BARConfig] = None,
         crops_per_image: int = 1,
+        base_dir: Optional[str | Path] = None,
     ) -> None:
         if not pairs:
             raise ValueError("pairs must not be empty")
@@ -279,7 +290,19 @@ class PairedEnhancementDataset(Dataset):
         self.patch_size = int(patch_size)
         self.augment = bool(augment)
         self.bar_config = bar_config or BARConfig()
-        self.bar_enhancer = BAREnhancer(self.bar_config)
+        self.base_files = None
+        if base_dir is not None:
+            index = _image_index(Path(base_dir))
+            self.base_files = {}
+            for raw, target, relative in pairs:
+                path = index.get(relative.with_suffix(""))
+                if path is None:
+                    raise FileNotFoundError(f"缺少第一轮增强图: {base_dir} / {relative}")
+                if path.resolve() in (raw.resolve(), target.resolve()):
+                    raise ValueError(f"第一轮增强图需独立于原图和目标图: {relative}")
+                self.base_files[relative] = path
+        else:
+            self.bar_enhancer = BAREnhancer(self.bar_config)
 
     def __len__(self) -> int:
         return len(self.pairs) * self.crops_per_image
@@ -298,7 +321,9 @@ class PairedEnhancementDataset(Dataset):
             )
 
         base = None
-        if self.cache_root is not None:
+        if self.base_files is not None:
+            base = load_rgb_image(self.base_files[relative])
+        elif self.cache_root is not None:
             cache_path = bar_cache_file(self.cache_root, self.split, relative)
             if cache_path.is_file():
                 base = load_rgb_image(cache_path)
@@ -306,7 +331,7 @@ class PairedEnhancementDataset(Dataset):
             base = self.bar_enhancer.enhance(raw)
         if base.shape != raw.shape:
             raise ValueError(
-                f"BAR cache size mismatch for {relative}: {base.shape[:2]} vs {raw.shape[:2]}"
+                f"Base image size mismatch for {relative}: {base.shape[:2]} vs {raw.shape[:2]}"
             )
 
         if self.training:

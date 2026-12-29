@@ -2,7 +2,7 @@
 
 # Brain-tumor dataset by Ultralytics
 # Documentation: https://docs.ultralytics.com/datasets/detect/brain-tumor/
-# Example usage: yolo train data=brain-tumor.yaml
+# Example usage: yolo train_yolo data=brain-tumor.yaml
 # parent
 # ├── att_resi_yolo
 # └── datasets
@@ -10,7 +10,7 @@
 
 # Train/val/test sets as 1) dir: path/to/imgs, 2) file: path/to/imgs.txt, or 3) list: [path/to/imgs1, path/to/imgs2, ..]
 path: brain-tumor # dataset root dir
-train: images/train # train images (relative to 'path') 893 images
+train: images/train_yolo # train_yolo images (relative to 'path') 893 images
 val: images/val # val images (relative to 'path') 223 images
 
 # Classes

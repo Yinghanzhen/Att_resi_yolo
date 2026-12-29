@@ -3,7 +3,7 @@
 Train a model on a dataset.
 
 Usage:
-    $ yolo mode=train model=yolo26n.pt data=coco8.yaml imgsz=640 epochs=100 batch=16
+    $ yolo mode=train_yolo model=yolo26n.pt data=coco8.yaml imgsz=640 epochs=100 batch=16
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ class BaseTrainer:
         best (Path): Path to the best checkpoint.
         save_period (int): Save checkpoint every x epochs (disabled if < 1).
         batch_size (int): Batch size for training.
-        epochs (int): Number of epochs to train for.
+        epochs (int): Number of epochs to train_yolo for.
         start_epoch (int): Starting epoch for training.
         device (torch.device): Device to use for training.
         amp (bool): Flag to enable AMP (Automatic Mixed Precision).
@@ -101,17 +101,17 @@ class BaseTrainer:
         plots (dict): Dictionary of plots.
 
     Methods:
-        train: Execute the training process.
+        train_yolo: Execute the training process.
         validate: Run validation on the val set.
         save_model: Save model training checkpoints.
-        get_dataset: Get train and validation datasets.
+        get_dataset: Get train_yolo and validation datasets.
         setup_model: Load, create, or download model.
         build_optimizer: Construct an optimizer for the model.
 
     Examples:
         Initialize a trainer and start training
         >>> trainer = BaseTrainer(cfg="config.yaml")
-        >>> trainer.train()
+        >>> trainer.train_yolo()
     """
 
     def __init__(self, cfg=DEFAULT_CFG, overrides=None, _callbacks: dict | None = None):
@@ -218,7 +218,7 @@ class BaseTrainer:
 
     def train(self):
         """Execute the training process, using DDP subprocess for multi-GPU or direct training for single-GPU."""
-        # Run subprocess if DDP training, else train normally
+        # Run subprocess if DDP training, else train_yolo normally
         if self.ddp:
             # Argument checks
             if self.args.rect:
@@ -269,7 +269,7 @@ class BaseTrainer:
         """Build dataloaders, optimizer, and scheduler for current batch size."""
         batch_size = self.batch_size // max(self.world_size, 1)
         self.train_loader = self.get_dataloader(
-            self.data["train"], batch_size=batch_size, rank=LOCAL_RANK, mode="train"
+            self.data["train_yolo"], batch_size=batch_size, rank=LOCAL_RANK, mode="train_yolo"
         )
         # Note: When training DOTA dataset, double batch size could get OOM on images with >2000 objects.
         self.test_loader = self.get_dataloader(
@@ -376,7 +376,7 @@ class BaseTrainer:
         self.train_time_start = time.time()
         self.run_callbacks("on_train_start")
         LOGGER.info(
-            f"Image sizes {self.args.imgsz} train, {self.args.imgsz} val\n"
+            f"Image sizes {self.args.imgsz} train_yolo, {self.args.imgsz} val\n"
             f"Using {self.train_loader.num_workers * (self.world_size or 1)} dataloader workers\n"
             f"Logging results to {colorstr('bold', self.save_dir)}\n"
             f"Starting training for " + (f"{self.args.time} hours..." if self.args.time else f"{self.epochs} epochs...")
@@ -385,7 +385,7 @@ class BaseTrainer:
             base_idx = (self.epochs - self.args.close_mosaic) * nb
             self.plot_idx.extend([base_idx, base_idx + 1, base_idx + 2])
         epoch = self.start_epoch
-        self.optimizer.zero_grad()  # zero any resumed gradients to ensure stability on train start
+        self.optimizer.zero_grad()  # zero any resumed gradients to ensure stability on train_yolo start
         self._oom_retries = 0  # OOM auto-reduce counter for first epoch
         while True:
             self.epoch = epoch
@@ -677,7 +677,7 @@ class BaseTrainer:
         return True
 
     def get_dataset(self):
-        """Get train and validation datasets from data dictionary.
+        """Get train_yolo and validation datasets from data dictionary.
 
         Returns:
             (dict): A dictionary containing the training/validation/test dataset and category names.
@@ -704,7 +704,7 @@ class BaseTrainer:
             }:
                 data = check_det_dataset(self.args.data)
                 if "yaml_file" in data:
-                    self.args.data = data["yaml_file"]  # for validating 'yolo train data=url.zip' usage
+                    self.args.data = data["yaml_file"]  # for validating 'yolo train_yolo data=url.zip' usage
         except Exception as e:
             raise RuntimeError(emojis(f"Dataset '{clean_url(self.args.data)}' error ❌ {e}")) from e
         if self.args.single_cls:
@@ -774,15 +774,15 @@ class BaseTrainer:
         """Raise NotImplementedError (must be implemented by subclasses)."""
         raise NotImplementedError("get_validator function not implemented in trainer")
 
-    def get_dataloader(self, dataset_path, batch_size=16, rank=0, mode="train"):
+    def get_dataloader(self, dataset_path, batch_size=16, rank=0, mode="train_yolo"):
         """Raise NotImplementedError (must return a `torch.utils.data.DataLoader` in subclasses)."""
         raise NotImplementedError("get_dataloader function not implemented in trainer")
 
-    def build_dataset(self, img_path, mode="train", batch=None):
+    def build_dataset(self, img_path, mode="train_yolo", batch=None):
         """Build dataset."""
         raise NotImplementedError("build_dataset function not implemented in trainer")
 
-    def label_loss_items(self, loss_items=None, prefix="train"):
+    def label_loss_items(self, loss_items=None, prefix="train_yolo"):
         """Return a loss dict with labeled training loss items, or a list of loss names if loss_items is None.
 
         Notes:
@@ -890,13 +890,13 @@ class BaseTrainer:
                         "Custom Albumentations transforms were used in the original training run but are not "
                         "being restored. To preserve custom augmentations when resuming, you need to pass the "
                         "'augmentations' parameter again to get expected results. Example: \n"
-                        f"model.train(resume=True, augmentations={ckpt_args['augmentations']})"
+                        f"model.train_yolo(resume=True, augmentations={ckpt_args['augmentations']})"
                     )
 
             except Exception as e:
                 raise FileNotFoundError(
                     "Resume checkpoint not found. Please pass a valid checkpoint to resume from, "
-                    "i.e. 'yolo train resume model=path/to/last.pt'"
+                    "i.e. 'yolo train_yolo resume model=path/to/last.pt'"
                 ) from e
         self.resume = resume
 
@@ -934,7 +934,7 @@ class BaseTrainer:
         if self.nan_recovery_attempts > 3:
             raise RuntimeError(f"Training failed: NaN persisted for {self.nan_recovery_attempts} epochs")
         LOGGER.warning(f"{reason} detected (attempt {self.nan_recovery_attempts}/3), recovering from last.pt...")
-        self._model_train()  # set model to train mode before loading checkpoint to avoid inference tensor errors
+        self._model_train()  # set model to train_yolo mode before loading checkpoint to avoid inference tensor errors
         _, ckpt = load_checkpoint(self.last)
         ema_state = ckpt["ema"].float().state_dict()
         if not all(torch.isfinite(v).all() for v in ema_state.values() if isinstance(v, torch.Tensor)):
@@ -952,7 +952,7 @@ class BaseTrainer:
         start_epoch = ckpt.get("epoch", -1) + 1
         assert start_epoch > 0, (
             f"{self.args.model} training to {self.epochs} epochs is finished, nothing to resume.\n"
-            f"Start a new training without resuming, i.e. 'yolo train model={self.args.model}'"
+            f"Start a new training without resuming, i.e. 'yolo train_yolo model={self.args.model}'"
         )
         LOGGER.info(f"Resuming training {self.args.model} from epoch {start_epoch + 1} to {self.epochs} total epochs")
         if self.epochs < start_epoch:
